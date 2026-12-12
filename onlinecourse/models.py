@@ -95,31 +95,34 @@ class Enrollment(models.Model):
     rating = models.FloatField(default=5.0)
 
 
-# One enrollment could have multiple submission
-# One submission could have multiple choices
-# One choice could belong to multiple submissions
-#class Submission(models.Model):
-#    enrollment = models.ForeignKey(Enrollment, on_delete=models.CASCADE)
-#    choices = models.ManyToManyField(Choice)
-
 # Question model
 class Question(models.Model):
     course = models.ForeignKey(Course, on_delete=models.CASCADE)
-    content = models.CharField(max_length=200)
-    grade = models.IntegerField(default=0)
+    question_text = models.CharField(max_length=200, default="")
+    content = models.CharField(max_length=200, blank=True, default="")
+    grade = models.IntegerField(default=50)
 
     def __str__(self):
-        return self.content
+        return self.question_text or self.content
+
+    def is_get_score(self, selected_ids):
+        all_answers = self.choice_set.filter(is_correct=True).count()
+        selected_correct = self.choice_set.filter(is_correct=True, id__in=selected_ids).count()
+        if all_answers == selected_correct and selected_correct == len(selected_ids):
+            return True
+        else:
+            return False
 
 
 # Choice model
 class Choice(models.Model):
     question = models.ForeignKey(Question, on_delete=models.CASCADE)
-    content = models.CharField(max_length=200)
+    choice_text = models.CharField(max_length=200, default="")
+    content = models.CharField(max_length=200, blank=True, default="")
     is_correct = models.BooleanField(default=False)
 
     def __str__(self):
-        return self.content
+        return self.choice_text or self.content
 
 
 # Submission model
@@ -127,3 +130,6 @@ class Submission(models.Model):
     enrollment = models.ForeignKey(Enrollment, on_delete=models.CASCADE)
     choices = models.ManyToManyField(Choice)
     total_score = models.FloatField(default=0)
+
+    def __str__(self):
+        return f"Submission {self.id} - {self.enrollment.user.username}"
